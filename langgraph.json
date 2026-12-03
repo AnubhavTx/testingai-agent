@@ -1,0 +1,14 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "csa": "./chinook_agent/agent.py:graph",
+    "csa_sonnet_scoped_no_mw": "./demo/graphs.py:csa_sonnet_scoped_no_mw_graph",
+    "csa_sonnet_naive_mw": "./demo/graphs.py:csa_sonnet_naive_mw_graph",
+    "csa_sonnet_naive": "./demo/graphs.py:csa_sonnet_naive_graph",
+    "csa_mistral_scoped_mw": "./demo/graphs.py:csa_mistral_scoped_mw_graph",
+    "csa_mistral_scoped_no_mw": "./demo/graphs.py:csa_mistral_scoped_no_mw_graph",
+    "csa_mistral_naive_mw": "./demo/graphs.py:csa_mistral_naive_mw_graph",
+    "csa_mistral_naive": "./demo/graphs.py:csa_mistral_naive_graph"
+  },
+  "env": ".env"
+}

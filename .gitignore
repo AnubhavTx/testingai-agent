@@ -1,0 +1,34 @@
+# secrets
+.env
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# local / disposable DB copies — the canonical data/chinook.sqlite stays
+# tracked; HITL-write copies (D6) use a .local.sqlite suffix. SQLite WAL/SHM
+# sidecars are always transient.
+*.local.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Temporary files
+*~
+
+# Local mac
+.DS_Store
+
+# catalog embedding index (T3.2 / D8) — a derived artifact rebuilt offline in
+# seconds via `just build-index`; keep the ~5MB .npy out of git.
+data/catalog_index/
+
+# fastembed model cache (T3.2 / D8) — the ~64MB ONNX weights, pinned here
+# (instead of OS temp) so they survive across runs; downloaded, not source.
+.fastembed_cache/
+
+# langgraph dev local state (in-memory server cache / checkpoints)
+.langgraph_api/
+
+# local Claude Code state (settings, worktrees)
+.claude/

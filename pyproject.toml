@@ -1,0 +1,96 @@
+[project]
+name = "chinook-support-agent"
+version = "0.1.0"
+description = "Privacy-scoped customer-support agent for the fictional Chinook Records music store — a demo of production-grade agent engineering on LangChain + LangSmith."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # Local OSS embeddings for the semantic recommender (D8): fastembed runs
+    # BAAI/bge-small-en-v1.5 on the ONNX runtime — no torch, no API key, offline.
+    "fastembed>=0.8.0",
+    # LangChain v1 — the 1.x line that ships create_agent (D16).
+    "langchain>=1.0",
+    "langchain-anthropic>=1.0",
+    # LangGraph runtime + the in-memory CLI for `langgraph dev` / Studio (D2, D15).
+    "langchain-mistralai>=1.1.5",
+    "langgraph>=1.0",
+    "langgraph-cli[inmem]>=0.4.29",
+    # Tracing / evals into LangSmith, EU region (D11).
+    "langsmith>=0.3",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+# Local dev tooling: lint, type-check, and test.
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.10",
+    "mypy>=1.13",
+]
+# Demo-only: the naive tool layer of the D19 matrix uses langchain-community's
+# SQLDatabaseToolkit / SQLDatabase. Dropped from the production surface per D16,
+# kept installable here as the deliberate "naive" foil the matrix measures
+# against the scoped db.py tools. Studio (the naive demo graphs), the eval runs,
+# and the test suite load it with `uv ... --group research`.
+research = [
+    "langchain-community>=0.4.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["chinook_agent"]
+
+# ── Quality gate (D13) ────────────────────────────────────────────────────
+# Single source of truth for lint/format/typecheck. The justfile recipes and
+# the future CI ticket (T9.3) both read this config verbatim — no divergence.
+# Archived reference code (research spikes) is out of scope for the gate.
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# Reference-only artifacts excluded from the gate: archived research spikes.
+extend-exclude = [
+    "docs/research",
+    "spikes",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort (import ordering)
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+]
+
+[tool.ruff.lint.per-file-ignores]
+# evals.py is a data module: the reference answers and judge rubrics are long
+# natural-language strings that read worse wrapped, and the formatter does not
+# reflow string literals. Relax only the line-length check here — every other
+# lint rule (and the formatter, and mypy) still applies to the file.
+"chinook_agent/evals.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+# chinook_agent is the product; demo/ is the sibling demo-affordances package
+# (excluded from the wheel, importable in dev). Both are type-checked.
+files = ["chinook_agent", "demo"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+no_implicit_optional = true
+warn_return_any = true
+strict_equality = true
+
+# python-dotenv ships type hints, but guard against environments where the
+# stub resolution differs so the gate never breaks on a third-party import.
+[[tool.mypy.overrides]]
+module = ["dotenv.*"]
+ignore_missing_imports = true
