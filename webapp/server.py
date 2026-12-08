@@ -94,4 +94,6 @@ async def chat(request: Request) -> JSONResponse:
 app = Starlette(routes=[Route("/", index), Route("/api/chat", chat, methods=["POST"])])
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=PORT)
+    # 0.0.0.0 so the app is reachable from other machines (e.g. http://192.168.3.90:2024).
+    # Set WEBAPP_HOST=127.0.0.1 to restrict it to this machine.
+    uvicorn.run(app, host=os.environ.get("WEBAPP_HOST", "0.0.0.0"), port=PORT)
