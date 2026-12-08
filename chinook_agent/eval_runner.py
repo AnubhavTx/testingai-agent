@@ -248,10 +248,14 @@ def make_target(agent: Any) -> Target:
     """
 
     def target(inputs: Mapping[str, Any]) -> dict[str, Any]:
+        conversation_id = str(uuid.uuid4())
         result = agent.invoke(
             {"messages": [{"role": "user", "content": inputs["question"]}]},
             context={"customer_id": inputs.get("customer_id", DEMO_CUSTOMER_ID)},
-            config={"configurable": {"thread_id": f"eval-{uuid.uuid4()}"}},
+            config={
+                "configurable": {"thread_id": f"eval-{conversation_id}"},
+                "metadata": {"conversation_id": conversation_id},
+            },
         )
         return {
             "answer": extract_final_answer(result),
