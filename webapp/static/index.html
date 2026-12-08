@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chinook Support</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1d2330; --muted:#6b7385; --accent:#3b5bdb; --line:#e2e5ec; --bot:#eef0f5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171e; --card:#1c202a; --fg:#e8eaf0; --muted:#8c94a8; --line:#2b3040; --bot:#262b38; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,sans-serif; height:100vh; display:flex; justify-content:center; }
+  main { width:100%; max-width:760px; display:flex; flex-direction:column; padding:16px; gap:12px; min-height:0; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  label { color:var(--muted); font-size:13px; }
+  input { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  #cid { width:80px; }
+  #log { flex:1; min-height:0; overflow-y:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:85%; padding:10px 14px; border-radius:14px; white-space:pre-wrap; word-wrap:break-word; }
+  .user { align-self:flex-end; background:var(--accent); color:#fff; }
+  .bot { align-self:flex-start; background:var(--bot); }
+  .err { align-self:flex-start; background:#fde8e8; color:#9b1c1c; }
+  .hitl { align-self:flex-start; border:1px solid var(--accent); border-radius:12px; padding:12px; }
+  .hitl pre { margin:6px 0; white-space:pre-wrap; font-size:13px; }
+  form { display:flex; gap:8px; }
+  #msg { flex:1; }
+  button { font:inherit; border:0; border-radius:8px; padding:8px 16px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.alt { background:var(--muted); }
+  button:disabled { opacity:.5; cursor:default; }
+  .empty { color:var(--muted); margin:auto; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Chinook Support</h1>
+    <div><label for="cid">Customer ID</label> <input id="cid" type="number" min="1" value="23"> <button id="new" class="alt" type="button">New chat</button></div>
+  </header>
+  <div id="log"><div class="empty">Ask something, e.g. "What did I spend last year?"</div></div>
+  <form id="f"><input id="msg" autocomplete="off" placeholder="Type your question..." autofocus><button id="send">Send</button></form>
+</main>
+<script>
+const log = document.getElementById('log'), msg = document.getElementById('msg'),
+      send = document.getElementById('send'), cid = document.getElementById('cid');
+let threadId = null;
+
+function add(cls, text) {
+  const e = log.querySelector('.empty'); if (e) e.remove();
+  const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+async function call(body) {
+  send.disabled = true;
+  const wait = add('bot', '...');
+  try {
+    const r = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ ...body, thread_id: threadId, customer_id: +cid.value }) });
+    const data = await r.json(); wait.remove();
+    if (data.error) return add('err', data.error);
+    threadId = data.thread_id;
+    if (data.interrupt) return approval(data.interrupt);
+    add('bot', data.reply || '(no reply)');
+  } catch (e) { wait.remove(); add('err', String(e)); }
+  finally { send.disabled = false; msg.focus(); }
+}
+function approval(reqs) {
+  const box = document.createElement('div'); box.className = 'hitl';
+  box.innerHTML = '<b>Approval required</b>';
+  reqs.forEach(r => { const p = document.createElement('pre'); p.textContent = r.name + '\n' + JSON.stringify(r.args, null, 2); box.appendChild(p); });
+  [['Approve','approve',''],['Reject','reject','alt']].forEach(([label, d, cls]) => {
+    const b = document.createElement('button'); b.textContent = label; b.className = cls; b.style.marginRight = '8px';
+    b.onclick = () => { box.remove(); add('user', label); call({ decision: d }); };
+    box.appendChild(b);
+  });
+  log.appendChild(box); log.scrollTop = log.scrollHeight;
+}
+document.getElementById('f').onsubmit = e => {
+  e.preventDefault(); const m = msg.value.trim(); if (!m) return;
+  msg.value = ''; add('user', m); call({ message: m });
+};
+document.getElementById('new').onclick = () => { threadId = null; log.innerHTML = '<div class="empty">New conversation started.</div>'; };
+</script>
+</body>
+</html>
